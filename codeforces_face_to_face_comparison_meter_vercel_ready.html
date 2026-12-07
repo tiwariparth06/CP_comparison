@@ -1,0 +1,2336 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="CF // VERSUS — Real-time Codeforces 1v1 Face-to-Face Comparison Meter, Multi-Account Rating Tracker, and End-of-Day Problems Solved Analytics.">
+    <title>CF // VERSUS — Competitive Arena & Multi-Account Rating Tracker</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Chart.js Time Adapter -->
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        arena: {
+                            bg: '#07070a',
+                            card: '#0f1016',
+                            border: '#1e202b',
+                            playerA: '#f43f5e',
+                            playerB: '#06b6d4',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #07070a;
+            color: #f4f4f5;
+            background-image: 
+                radial-gradient(circle at 12% 10%, rgba(244, 63, 94, 0.08) 0%, transparent 38%),
+                radial-gradient(circle at 88% 12%, rgba(6, 182, 212, 0.08) 0%, transparent 38%),
+                radial-gradient(circle at 50% 85%, rgba(139, 92, 246, 0.05) 0%, transparent 45%),
+                linear-gradient(to right, rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-track { background: #07070a; }
+        ::-webkit-scrollbar-thumb { background: #262835; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3b3e52; }
+
+        /* Official Codeforces Rank Colors */
+        .cf-legendary { color: #ff2a2a; }
+        .cf-legendary::first-letter { color: #ffffff !important; }
+        .cf-international-grandmaster, .cf-grandmaster { color: #ff2a2a; }
+        .cf-international-master, .cf-master { color: #ff981a; }
+        .cf-candidate-master { color: #c044ff; }
+        .cf-expert { color: #448aff; }
+        .cf-specialist { color: #00c4b4; }
+        .cf-pupil { color: #22c55e; }
+        .cf-newbie { color: #9ca3af; }
+        .cf-unrated { color: #71717a; }
+
+        /* Glowing Meter Bars & Glass Surfaces */
+        .glow-a { box-shadow: 0 0 18px rgba(244, 63, 94, 0.5); }
+        .glow-b { box-shadow: 0 0 18px rgba(6, 182, 212, 0.5); }
+        .card-glass {
+            background: linear-gradient(180deg, rgba(17, 18, 26, 0.88) 0%, rgba(12, 13, 19, 0.92) 100%);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
+        }
+        .card-glass-hover {
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .card-glass-hover:hover {
+            border-color: rgba(255, 255, 255, 0.14);
+        }
+        .tab-active {
+            background: linear-gradient(135deg, rgba(244, 63, 94, 0.18), rgba(139, 92, 246, 0.18), rgba(6, 182, 212, 0.18));
+            border-color: rgba(168, 85, 247, 0.45);
+            color: #ffffff;
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.15);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-purple-500/30 selection:text-purple-200">
+
+    <!-- Top Navigation Bar with Page Switcher -->
+    <header class="border-b border-white/[0.07] bg-[#07070a]/85 backdrop-blur-xl sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[4.25rem] py-2 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 via-purple-500 to-cyan-400 p-[1.5px] shadow-lg shadow-purple-500/15">
+                    <div class="w-full h-full bg-[#090a0f] rounded-[10.5px] flex items-center justify-center">
+                        <i data-lucide="swords" class="w-5 h-5 text-white"></i>
+                    </div>
+                </div>
+                <div>
+                    <div class="font-black tracking-tight text-lg sm:text-xl flex items-center gap-2 leading-none">
+                        <span>CF <span class="text-purple-400">//</span> VERSUS</span>
+                        <span class="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            LIVE API
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-zinc-500 font-mono hidden sm:block mt-0.5">Competitive Programming Analytics Suite</p>
+                </div>
+            </div>
+
+            <!-- Page Switcher Tabs -->
+            <nav class="flex flex-wrap items-center bg-[#0d0e14] p-1 rounded-xl border border-white/[0.07] gap-1" aria-label="Page Switcher">
+                <button 
+                    id="tabBtnVersus" 
+                    onclick="switchPage('versus')" 
+                    class="tab-active px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold border border-transparent flex items-center gap-2 transition cursor-pointer"
+                >
+                    <i data-lucide="flame" class="w-4 h-4 text-rose-400"></i>
+                    <span>1v1 Versus Meter</span>
+                </button>
+                <button 
+                    id="tabBtnMulti" 
+                    onclick="switchPage('multi')" 
+                    class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-zinc-400 hover:text-zinc-200 border border-transparent flex items-center gap-2 transition cursor-pointer"
+                >
+                    <i data-lucide="line-chart" class="w-4 h-4 text-cyan-400"></i>
+                    <span>Multi-Account Rating</span>
+                    <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">UNLIMITED</span>
+                </button>
+                <button 
+                    id="tabBtnSolved" 
+                    onclick="switchPage('solved')" 
+                    class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-zinc-400 hover:text-zinc-200 border border-transparent flex items-center gap-2 transition cursor-pointer"
+                >
+                    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+                    <span>Multi-Account Solved</span>
+                    <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">EOD</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 1: 1v1 VERSUS METER                                              -->
+    <!-- ===================================================================== -->
+    <main id="pageVersus" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+        <!-- Face-Off Control Bar -->
+        <section class="card-glass rounded-2xl p-4 sm:p-6 space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-white/[0.06]">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-white flex items-center gap-2">
+                        <i data-lucide="swords" class="w-5 h-5 text-rose-400"></i>
+                        <span>Head-to-Head Competitive Face-Off</span>
+                    </h2>
+                    <p class="text-xs text-zinc-400 mt-0.5">Compare two Codeforces profiles across ratings, contest streaks, problem difficulty, and algorithmic tags</p>
+                </div>
+
+                <!-- Quick Match Presets -->
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <span class="text-zinc-500 font-mono">QUICK MATCH:</span>
+                    <button type="button" onclick="loadPreset('tourist', 'jiangly')" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-rose-500/15 to-cyan-500/15 hover:from-rose-500/25 hover:to-cyan-500/25 border border-purple-500/30 text-zinc-100 font-mono transition cursor-pointer">
+                        tourist vs jiangly
+                    </button>
+                    <button type="button" onclick="loadPreset('Benq', 'Petr')" class="px-3 py-1.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-300 font-mono transition cursor-pointer">
+                        Benq vs Petr
+                    </button>
+                    <button type="button" onclick="loadPreset('Errichto', 'SecondThread')" class="px-3 py-1.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-300 font-mono transition cursor-pointer">
+                        Errichto vs SecondThread
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dual Handle Input Form -->
+            <form id="compareForm" class="flex flex-col md:flex-row items-stretch md:items-center gap-3">
+                <!-- Player A Input -->
+                <div class="relative flex-1">
+                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-rose-400 bg-rose-500/15 border border-rose-500/30 px-2 py-0.5 rounded">
+                        P1
+                    </span>
+                    <input 
+                        type="text" 
+                        id="handleA" 
+                        value="tourist"
+                        placeholder="Player 1 Handle (e.g. tourist)"
+                        autocomplete="off"
+                        spellcheck="false"
+                        required
+                        class="w-full pl-14 pr-4 py-3 bg-[#08090d] border border-zinc-800 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 rounded-xl font-mono text-sm text-white placeholder-zinc-600 outline-none transition"
+                    />
+                </div>
+
+                <!-- Swap Handles Button -->
+                <button 
+                    type="button" 
+                    onclick="swapHandles()"
+                    title="Swap Competitors"
+                    class="self-center p-3 rounded-xl bg-[#0d0e14] hover:bg-zinc-800/80 border border-zinc-800 text-zinc-300 hover:text-white transition cursor-pointer shrink-0"
+                >
+                    <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+                </button>
+
+                <!-- Player B Input -->
+                <div class="relative flex-1">
+                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-cyan-400 bg-cyan-500/15 border border-cyan-500/30 px-2 py-0.5 rounded">
+                        P2
+                    </span>
+                    <input 
+                        type="text" 
+                        id="handleB" 
+                        value="jiangly"
+                        placeholder="Player 2 Handle (e.g. jiangly)"
+                        autocomplete="off"
+                        spellcheck="false"
+                        required
+                        class="w-full pl-14 pr-4 py-3 bg-[#08090d] border border-zinc-800 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 rounded-xl font-mono text-sm text-white placeholder-zinc-600 outline-none transition"
+                    />
+                </div>
+
+                <!-- Compare CTA -->
+                <button 
+                    type="submit" 
+                    class="px-6 py-3 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-rose-600 via-purple-600 to-cyan-600 hover:from-rose-500 hover:via-purple-500 hover:to-cyan-500 shadow-lg shadow-purple-950/40 flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer shrink-0"
+                >
+                    <i data-lucide="zap" class="w-4 h-4"></i>
+                    <span>Compare Profiles</span>
+                </button>
+            </form>
+        </section>
+
+        <!-- Loading State -->
+        <div id="loadingBox" class="hidden card-glass rounded-2xl p-10 flex flex-col items-center justify-center text-center space-y-3">
+            <div class="w-10 h-10 rounded-full border-2 border-purple-500/30 border-t-purple-400 animate-spin"></div>
+            <p id="loadingStatus" class="text-sm font-mono text-zinc-300">Connecting to Codeforces Arena...</p>
+        </div>
+
+        <!-- Error State -->
+        <div id="errorBox" class="hidden rounded-2xl p-5 bg-rose-950/50 border border-rose-500/40 text-rose-200 flex items-center gap-3">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-400 shrink-0"></i>
+            <span id="errorMessage" class="text-xs sm:text-sm font-mono"></span>
+        </div>
+
+        <!-- Arena Comparison Results -->
+        <div id="arenaResults" class="hidden space-y-6">
+
+            <!-- Competitor Profile Cards + Dominance Power Gauge -->
+            <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+                <!-- Player A Card -->
+                <div class="lg:col-span-4 card-glass card-glass-hover rounded-2xl p-5 border-t-2 border-t-rose-500 flex flex-col justify-between gap-4">
+                    <div class="flex items-center gap-3.5">
+                        <img id="avatarA" src="https://placehold.co/80x80/18181b/f43f5e?text=P1" alt="Player A Avatar" onerror="this.src='https://placehold.co/80x80/18181b/f43f5e?text=P1'" class="w-16 h-16 rounded-xl object-cover border border-rose-500/40 shrink-0">
+                        <div class="min-w-0">
+                            <span id="rankBadgeA" class="inline-block text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-zinc-950 border border-zinc-800 mb-1 font-bold">Unrated</span>
+                            <h3 id="displayHandleA" class="text-xl sm:text-2xl font-black truncate tracking-tight">Player 1</h3>
+                            <p id="realNameA" class="text-xs text-zinc-400 truncate">Competitor</p>
+                            <p id="orgA" class="text-[11px] font-mono text-zinc-500 truncate"></p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 pt-3 border-t border-white/[0.06] text-center font-mono">
+                        <div class="bg-[#08090d] rounded-lg p-2 border border-white/[0.04]">
+                            <div class="text-[10px] text-zinc-500">RATING</div>
+                            <div id="cardRatingA" class="text-sm font-extrabold text-white">-</div>
+                        </div>
+                        <div class="bg-[#08090d] rounded-lg p-2 border border-white/[0.04]">
+                            <div class="text-[10px] text-zinc-500">MAX</div>
+                            <div id="cardMaxRatingA" class="text-sm font-extrabold text-rose-400">-</div>
+                        </div>
+                        <div class="bg-[#08090d] rounded-lg p-2 border border-white/[0.04]">
+                            <div class="text-[10px] text-zinc-500">CONTRIB</div>
+                            <div id="cardContribA" class="text-sm font-extrabold text-zinc-300">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Center Dominance Verdict & Master Power Meter -->
+                <div class="lg:col-span-4 card-glass rounded-2xl p-5 flex flex-col justify-between gap-4 text-center">
+                    <div class="space-y-1">
+                        <span class="text-[11px] font-mono uppercase tracking-widest text-zinc-400">Overall Arena Dominance</span>
+                        <div>
+                            <span id="verdictBadge" class="px-2.5 py-0.5 rounded bg-purple-500/15 border border-purple-500/30 text-purple-300 font-bold uppercase text-xs font-mono">ANALYZING</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-around font-mono">
+                        <div>
+                            <div id="winsCountA" class="text-3xl font-black text-rose-400">0</div>
+                            <div class="text-[10px] text-zinc-500 uppercase">Categories Won</div>
+                        </div>
+                        <div class="text-xs font-bold text-zinc-600">VS</div>
+                        <div>
+                            <div id="winsCountB" class="text-3xl font-black text-cyan-400">0</div>
+                            <div class="text-[10px] text-zinc-500 uppercase">Categories Won</div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-[11px] font-mono">
+                            <span id="powerPctA" class="text-rose-400 font-bold">50% Edge</span>
+                            <span id="powerPctB" class="text-cyan-400 font-bold">50% Edge</span>
+                        </div>
+                        <div class="w-full h-3.5 bg-[#08090d] rounded-full overflow-hidden flex items-center p-0.5 border border-zinc-800">
+                            <div id="masterBarA" class="h-full rounded-l-full bg-gradient-to-r from-rose-600 to-rose-400 glow-a transition-all duration-700" style="width: 50%"></div>
+                            <div class="w-1 h-full bg-zinc-950 shrink-0"></div>
+                            <div id="masterBarB" class="h-full rounded-r-full bg-gradient-to-l from-cyan-500 to-cyan-300 glow-b transition-all duration-700" style="width: 50%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Player B Card -->
+                <div class="lg:col-span-4 card-glass card-glass-hover rounded-2xl p-5 border-t-2 border-t-cyan-500 flex flex-col justify-between gap-4">
+                    <div class="flex items-center gap-3.5">
+                        <img id="avatarB" src="https://placehold.co/80x80/18181b/06b6d4?text=P2" alt="Player B Avatar" onerror="this.src='https://placehold.co/80x80/18181b/06b6d4?text=P2'" class="w-16 h-16 rounded-xl object-cover border border-cyan-500/40 shrink-0">
+                        <div class="min-w-0">
+                            <span id="rankBadgeB" class="inline-block text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-zinc-950 border border-zinc-800 mb-1 font-bold">Unrated</span>
+                            <h3 id="displayHandleB" class="text-xl sm:text-2xl font-black truncate tracking-tight">Player 2</h3>
+                            <p id="realNameB" class="text-xs text-zinc-400 truncate">Competitor</p>
+                            <p id="orgB" class="text-[11px] font-mono text-zinc-500 truncate"></p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 pt-3 border-t border-white/[0.06] text-center font-mono">
+                        <div class="bg-[#08090d] rounded-lg p-2 border border-white/[0.04]">
+                            <div class="text-[10px] text-zinc-500">RATING</div>
+                            <div id="cardRatingB" class="text-sm font-extrabold text-white">-</div>
+                        </div>
+                        <div class="bg-[#08090d] rounded-lg p-2 border border-white/[0.04]">
+                            <div class="text-[10px] text-zinc-500">MAX</div>
+                            <div id="cardMaxRatingB" class="text-sm font-extrabold text-cyan-400">-</div>
+                        </div>
+                        <div class="bg-[#08090d] rounded-lg p-2 border border-white/[0.04]">
+                            <div class="text-[10px] text-zinc-500">CONTRIB</div>
+                            <div id="cardContribB" class="text-sm font-extrabold text-zinc-300">-</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tug-of-War Face-Off Meters -->
+            <section class="card-glass rounded-2xl p-5 sm:p-6 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.06]">
+                    <div class="flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+                        <span id="legendNameA" class="font-mono font-bold text-sm text-rose-400">Player 1</span>
+                    </div>
+                    <h3 class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-zinc-200">Tug-of-War Stat Comparison</h3>
+                    <div class="flex items-center gap-2">
+                        <span id="legendNameB" class="font-mono font-bold text-sm text-cyan-400">Player 2</span>
+                        <span class="w-3 h-3 rounded-full bg-cyan-500"></span>
+                    </div>
+                </div>
+
+                <div id="metersContainer" class="space-y-4">
+                    <!-- Dynamically populated tug-of-war bars -->
+                </div>
+
+                <!-- Secondary Contest Telemetry Strip -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-white/[0.06] font-mono text-xs">
+                    <div class="bg-[#08090d] rounded-xl p-3 border border-white/[0.04]">
+                        <div class="text-[10px] text-zinc-500 uppercase">Best Contest Rank</div>
+                        <div class="flex items-center justify-between mt-1">
+                            <span id="bestRankA" class="text-rose-400 font-bold">-</span>
+                            <span class="text-zinc-600">vs</span>
+                            <span id="bestRankB" class="text-cyan-400 font-bold">-</span>
+                        </div>
+                    </div>
+                    <div class="bg-[#08090d] rounded-xl p-3 border border-white/[0.04]">
+                        <div class="text-[10px] text-zinc-500 uppercase">Biggest Rating Gain</div>
+                        <div class="flex items-center justify-between mt-1">
+                            <span id="maxGainA" class="text-emerald-400 font-bold">-</span>
+                            <span class="text-zinc-600">vs</span>
+                            <span id="maxGainB" class="text-emerald-400 font-bold">-</span>
+                        </div>
+                    </div>
+                    <div class="bg-[#08090d] rounded-xl p-3 border border-white/[0.04]">
+                        <div class="text-[10px] text-zinc-500 uppercase">Worst Rating Drop</div>
+                        <div class="flex items-center justify-between mt-1">
+                            <span id="maxDropA" class="text-rose-400 font-bold">-</span>
+                            <span class="text-zinc-600">vs</span>
+                            <span id="maxDropB" class="text-rose-400 font-bold">-</span>
+                        </div>
+                    </div>
+                    <div class="bg-[#08090d] rounded-xl p-3 border border-white/[0.04]">
+                        <div class="text-[10px] text-zinc-500 uppercase">Total Submissions</div>
+                        <div class="flex items-center justify-between mt-1">
+                            <span id="totalSubsA" class="text-rose-400 font-bold">-</span>
+                            <span class="text-zinc-600">vs</span>
+                            <span id="totalSubsB" class="text-cyan-400 font-bold">-</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Charts Grid -->
+            <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Chart 1: Rating Trajectory Overlay -->
+                <div class="card-glass rounded-2xl p-5 space-y-3">
+                    <div>
+                        <h3 class="text-base font-bold text-white flex items-center gap-2">
+                            <i data-lucide="trending-up" class="w-4 h-4 text-purple-400"></i>
+                            <span>Contest Rating Trajectory</span>
+                        </h3>
+                        <p class="text-xs text-zinc-400">Historical rating changes across rated rounds</p>
+                    </div>
+                    <div class="relative h-72 w-full">
+                        <canvas id="ratingChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 1B: Cumulative Unique Problems Solved (End-of-Day) -->
+                <div class="card-glass rounded-2xl p-5 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-base font-bold text-white flex items-center gap-2">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+                                <span>Cumulative Problems Solved (EOD)</span>
+                            </h3>
+                            <p class="text-xs text-zinc-400">Unique accepted problems at end of each day</p>
+                        </div>
+                        <div class="inline-flex rounded-lg bg-[#08090d] p-1 border border-zinc-800 font-mono text-[11px]">
+                            <button type="button" onclick="setSolvedTimeRange('3M')" data-solved-range="3M" class="solved-range-btn px-2 py-0.5 rounded text-zinc-400 hover:text-white transition cursor-pointer">3M</button>
+                            <button type="button" onclick="setSolvedTimeRange('6M')" data-solved-range="6M" class="solved-range-btn px-2 py-0.5 rounded text-zinc-400 hover:text-white transition cursor-pointer">6M</button>
+                            <button type="button" onclick="setSolvedTimeRange('1Y')" data-solved-range="1Y" class="solved-range-btn px-2 py-0.5 rounded text-zinc-400 hover:text-white transition cursor-pointer">1Y</button>
+                            <button type="button" onclick="setSolvedTimeRange('3Y')" data-solved-range="3Y" class="solved-range-btn px-2 py-0.5 rounded text-zinc-400 hover:text-white transition cursor-pointer">3Y</button>
+                            <button type="button" onclick="setSolvedTimeRange('ALL')" data-solved-range="ALL" class="solved-range-btn px-2 py-0.5 rounded bg-zinc-800 text-white font-semibold transition cursor-pointer">ALL</button>
+                        </div>
+                    </div>
+                    <div class="relative h-72 w-full">
+                        <canvas id="solvedTimelineChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Solved Problems by Difficulty Tier -->
+                <div class="card-glass rounded-2xl p-5 space-y-3">
+                    <div>
+                        <h3 class="text-base font-bold text-white flex items-center gap-2">
+                            <i data-lucide="bar-chart-3" class="w-4 h-4 text-amber-400"></i>
+                            <span>Solved Volume by Problem Rating</span>
+                        </h3>
+                        <p class="text-xs text-zinc-400">Unique solved distribution from 800 to 2600+</p>
+                    </div>
+                    <div class="relative h-72 w-full">
+                        <canvas id="difficultyChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 3: Core Algorithmic Strengths Radar -->
+                <div class="card-glass rounded-2xl p-5 space-y-3">
+                    <div>
+                        <h3 class="text-base font-bold text-white flex items-center gap-2">
+                            <i data-lucide="radar" class="w-4 h-4 text-cyan-400"></i>
+                            <span>Core Algorithmic Strengths</span>
+                        </h3>
+                        <p class="text-xs text-zinc-400">Problem volume across foundational competitive tags</p>
+                    </div>
+                    <div class="relative h-72 w-full">
+                        <canvas id="tagsChart"></canvas>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 2: MULTI-ACCOUNT RATING GRAPH (UNLIMITED ACCOUNTS)               -->
+    <!-- ===================================================================== -->
+    <main id="pageMulti" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+        <!-- Handle Manager & Presets Bar -->
+        <section class="card-glass rounded-2xl p-4 sm:p-6 space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-white/[0.06]">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-white flex items-center gap-2">
+                        <i data-lucide="users" class="w-5 h-5 text-cyan-400"></i>
+                        <span>Multi-Account Rating Trajectory Arena</span>
+                    </h2>
+                    <p class="text-xs text-zinc-400 mt-0.5">Plot and benchmark <span class="text-cyan-300 font-semibold">unlimited Codeforces accounts</span> simultaneously on a synchronized timeline</p>
+                </div>
+
+                <!-- Preset Packs -->
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <span class="text-zinc-500 font-mono">PRESETS:</span>
+                    <button type="button" onclick="loadMultiPreset(['tourist', 'jiangly', 'Benq', 'Petr', 'Um_nik'])" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-rose-500/15 to-cyan-500/15 hover:from-rose-500/25 hover:to-cyan-500/25 border border-purple-500/30 text-zinc-100 font-mono transition cursor-pointer">
+                        Top Legends (5)
+                    </button>
+                    <button type="button" onclick="loadMultiPreset(['Errichto', 'SecondThread', 'neal', 'ecnerwala', 'ksun48', 'Radewoosh'])" class="px-3 py-1.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-300 font-mono transition cursor-pointer">
+                        World Finalists (6)
+                    </button>
+                    <button type="button" onclick="clearMultiAccounts()" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-rose-950/50 border border-zinc-800 hover:border-rose-500/40 text-zinc-400 hover:text-rose-300 font-mono transition cursor-pointer">
+                        Clear All
+                    </button>
+                </div>
+            </div>
+
+            <!-- Add Handle Input Row -->
+            <form id="multiAddForm" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <div class="relative flex-1">
+                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-cyan-400/80">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                    </span>
+                    <input 
+                        type="text" 
+                        id="multiHandleInput" 
+                        placeholder="Enter any Codeforces handle to add (e.g. Radewoosh, ksun48, maroonrk)..."
+                        autocomplete="off"
+                        spellcheck="false"
+                        class="w-full pl-10 pr-28 py-3 bg-[#08090d] border border-zinc-800 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 rounded-xl font-mono text-sm text-white placeholder-zinc-600 outline-none transition"
+                    />
+                    <span id="multiSlotCounter" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-mono px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-cyan-300">
+                        0 Active
+                    </span>
+                </div>
+                <button 
+                    type="submit" 
+                    id="multiAddBtn"
+                    class="px-6 py-3 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-cyan-600 to-purple-600 hover:from-cyan-500 hover:to-purple-500 shadow-lg shadow-cyan-950/40 flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span>Add Account</span>
+                </button>
+            </form>
+
+            <!-- Multi Error / Status Feedback -->
+            <div id="multiStatusBanner" class="hidden rounded-xl px-4 py-3 text-xs font-mono flex items-center justify-between gap-3"></div>
+
+            <!-- Active Account Chips / Cards (Unlimited) -->
+            <div id="multiAccountCards" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 pt-1">
+                <!-- Populated dynamically -->
+            </div>
+        </section>
+
+        <!-- Main Multi-Account Interactive Chart Section -->
+        <section class="card-glass rounded-2xl p-5 sm:p-6 space-y-5">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-white/[0.06]">
+                <div>
+                    <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                        <i data-lucide="activity" class="w-5 h-5 text-emerald-400"></i>
+                        <span>Synchronized Rating Progression</span>
+                    </h3>
+                    <p class="text-xs text-zinc-400">Hover any point for exact rating delta, rank title, and contest details</p>
+                </div>
+
+                <!-- Graph Controls: Time Range + Rank Bands Toggle -->
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                    <!-- Rank Background Bands Toggle -->
+                    <button 
+                        type="button" 
+                        id="toggleRankBandsBtn" 
+                        onclick="toggleRankBands()"
+                        class="px-3 py-1.5 rounded-lg text-xs font-mono border border-purple-500/40 bg-purple-500/15 text-purple-200 flex items-center gap-1.5 transition cursor-pointer"
+                    >
+                        <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                        <span>Rank Bands: ON</span>
+                    </button>
+
+                    <!-- Time Range Filters -->
+                    <div class="inline-flex rounded-lg bg-[#08090d] p-1 border border-zinc-800 font-mono text-xs" role="group">
+                        <button type="button" onclick="setMultiTimeRange('6M')" data-range="6M" class="range-btn px-2.5 py-1 rounded text-zinc-400 hover:text-white transition cursor-pointer">6M</button>
+                        <button type="button" onclick="setMultiTimeRange('1Y')" data-range="1Y" class="range-btn px-2.5 py-1 rounded text-zinc-400 hover:text-white transition cursor-pointer">1Y</button>
+                        <button type="button" onclick="setMultiTimeRange('3Y')" data-range="3Y" class="range-btn px-2.5 py-1 rounded text-zinc-400 hover:text-white transition cursor-pointer">3Y</button>
+                        <button type="button" onclick="setMultiTimeRange('ALL')" data-range="ALL" class="range-btn px-2.5 py-1 rounded bg-zinc-800 text-white font-semibold transition cursor-pointer">ALL</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chart Canvas Container -->
+            <div class="relative h-[360px] sm:h-[440px] w-full">
+                <canvas id="multiRatingChart"></canvas>
+                <!-- Empty State Overlay -->
+                <div id="multiChartEmpty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center bg-[#090a0f]/70 rounded-xl border border-dashed border-zinc-800 p-6">
+                    <i data-lucide="line-chart" class="w-10 h-10 text-zinc-600 mb-2"></i>
+                    <p class="text-sm font-semibold text-zinc-300">No Accounts Plotted Yet</p>
+                    <p class="text-xs text-zinc-500 mt-1 max-w-md">Add any number of Codeforces handles above or click <span class="text-cyan-400 font-mono">Top Legends (5)</span> to compare historical rating trajectories.</p>
+                </div>
+            </div>
+
+            <!-- Rank Band Legend Strip -->
+            <div id="rankBandLegend" class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 pt-2 text-[11px] font-mono text-zinc-400 border-t border-white/[0.05]">
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#9ca3af]/30 border border-[#9ca3af]/60"></span>Newbie (&lt;1200)</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#22c55e]/30 border border-[#22c55e]/60"></span>Pupil (1200+)</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#00c4b4]/30 border border-[#00c4b4]/60"></span>Specialist (1400+)</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#448aff]/30 border border-[#448aff]/60"></span>Expert (1600+)</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#c044ff]/30 border border-[#c044ff]/60"></span>CM (1900+)</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#ff981a]/30 border border-[#ff981a]/60"></span>Master / IM (2100+)</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#ff2a2a]/30 border border-[#ff2a2a]/60"></span>GM / IGM / LGM (2400+)</span>
+            </div>
+        </section>
+
+        <!-- Summary Comparison Leaderboard Table -->
+        <section class="card-glass rounded-2xl p-5 sm:p-6 overflow-hidden">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                        <i data-lucide="award" class="w-5 h-5 text-amber-400"></i>
+                        <span>Active Roster Leaderboard</span>
+                    </h3>
+                    <p class="text-xs text-zinc-400">Ranked automatically by Current Rating across loaded accounts</p>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-white/[0.08] text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+                            <th class="py-3 px-3">#</th>
+                            <th class="py-3 px-3">Competitor</th>
+                            <th class="py-3 px-3">Current Rank</th>
+                            <th class="py-3 px-3 text-right">Current Rating</th>
+                            <th class="py-3 px-3 text-right">Peak Rating</th>
+                            <th class="py-3 px-3 text-right">Contests</th>
+                            <th class="py-3 px-3 text-right">Best Gain</th>
+                            <th class="py-3 px-3 text-right">Best Rank</th>
+                        </tr>
+                    </thead>
+                    <tbody id="multiLeaderboardBody" class="divide-y divide-white/[0.05] text-sm font-mono">
+                        <!-- Populated dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 3: MULTI-ACCOUNT PROBLEMS SOLVED GRAPH (UNLIMITED ACCOUNTS)      -->
+    <!-- ===================================================================== -->
+    <main id="pageSolved" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+        <!-- Handle Manager & Presets Bar -->
+        <section class="card-glass rounded-2xl p-4 sm:p-6 space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-white/[0.06]">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-white flex items-center gap-2">
+                        <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400"></i>
+                        <span>Multi-Account Problems Solved Arena</span>
+                    </h2>
+                    <p class="text-xs text-zinc-400 mt-0.5">Compare end-of-day cumulative unique problems solved across <span class="text-emerald-300 font-semibold">unlimited Codeforces accounts</span></p>
+                </div>
+
+                <!-- Preset Packs & Roster Sync -->
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <span class="text-zinc-500 font-mono">PRESETS:</span>
+                    <button type="button" onclick="syncSolvedFromRatingRoster()" class="px-3 py-1.5 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/35 text-purple-200 font-mono flex items-center gap-1.5 transition cursor-pointer" title="Import all accounts currently loaded in Multi-Account Rating tab">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        <span>Sync from Rating Tab</span>
+                    </button>
+                    <button type="button" onclick="loadMultiSolvedPreset(['tourist', 'jiangly', 'Benq', 'Petr'])" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-emerald-500/15 to-cyan-500/15 hover:from-emerald-500/25 hover:to-cyan-500/25 border border-emerald-500/30 text-zinc-100 font-mono transition cursor-pointer">
+                        Legends Grinders (4)
+                    </button>
+                    <button type="button" onclick="loadMultiSolvedPreset(['Errichto', 'SecondThread', 'neal'])" class="px-3 py-1.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-300 font-mono transition cursor-pointer">
+                        Educators (3)
+                    </button>
+                    <button type="button" onclick="clearMultiSolvedAccounts()" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-rose-950/50 border border-zinc-800 hover:border-rose-500/40 text-zinc-400 hover:text-rose-300 font-mono transition cursor-pointer">
+                        Clear All
+                    </button>
+                </div>
+            </div>
+
+            <!-- Add Handle Input Row -->
+            <form id="multiSolvedAddForm" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <div class="relative flex-1">
+                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-400/80">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                    </span>
+                    <input 
+                        type="text" 
+                        id="multiSolvedHandleInput" 
+                        placeholder="Enter any Codeforces handle to compare solved volume (e.g. tourist, jiangly, ksun48)..."
+                        autocomplete="off"
+                        spellcheck="false"
+                        class="w-full pl-10 pr-28 py-3 bg-[#08090d] border border-zinc-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-xl font-mono text-sm text-white placeholder-zinc-600 outline-none transition"
+                    />
+                    <span id="multiSolvedSlotCounter" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-mono px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-emerald-300">
+                        0 Active
+                    </span>
+                </div>
+                <button 
+                    type="submit" 
+                    id="multiSolvedAddBtn"
+                    class="px-6 py-3 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-emerald-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 shadow-lg shadow-emerald-950/40 flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span>Add Account</span>
+                </button>
+            </form>
+
+            <!-- Multi Solved Error / Status Feedback -->
+            <div id="multiSolvedStatusBanner" class="hidden rounded-xl px-4 py-3 text-xs font-mono flex items-center justify-between gap-3"></div>
+
+            <!-- Active Account Chips / Cards (Unlimited) -->
+            <div id="multiSolvedAccountCards" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 pt-1">
+                <!-- Populated dynamically -->
+            </div>
+        </section>
+
+        <!-- Main Multi-Account Cumulative Solved Chart Section -->
+        <section class="card-glass rounded-2xl p-5 sm:p-6 space-y-5">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-white/[0.06]">
+                <div>
+                    <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                        <i data-lucide="trending-up" class="w-5 h-5 text-emerald-400"></i>
+                        <span>Synchronized End-of-Day Problems Solved Progression</span>
+                    </h3>
+                    <p class="text-xs text-zinc-400">Hover any date for ranked cumulative unique solved counts, daily new solves (+X), and gap to #1</p>
+                </div>
+
+                <!-- Graph Controls: Line Mode + Time Range -->
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                    <!-- Stepped vs Smooth Line Toggle -->
+                    <button 
+                        type="button" 
+                        id="toggleMultiSolvedStepBtn" 
+                        onclick="toggleMultiSolvedStepMode()"
+                        class="px-3 py-1.5 rounded-lg text-xs font-mono border border-emerald-500/40 bg-emerald-500/15 text-emerald-200 flex items-center gap-1.5 transition cursor-pointer"
+                    >
+                        <i data-lucide="git-commit" class="w-3.5 h-3.5"></i>
+                        <span>Mode: Stepped EOD</span>
+                    </button>
+
+                    <!-- Time Range Filters -->
+                    <div class="inline-flex rounded-lg bg-[#08090d] p-1 border border-zinc-800 font-mono text-xs" role="group">
+                        <button type="button" onclick="setMultiSolvedTimeRange('3M')" data-msolved-range="3M" class="msolved-range-btn px-2.5 py-1 rounded text-zinc-400 hover:text-white transition cursor-pointer">3M</button>
+                        <button type="button" onclick="setMultiSolvedTimeRange('6M')" data-msolved-range="6M" class="msolved-range-btn px-2.5 py-1 rounded text-zinc-400 hover:text-white transition cursor-pointer">6M</button>
+                        <button type="button" onclick="setMultiSolvedTimeRange('1Y')" data-msolved-range="1Y" class="msolved-range-btn px-2.5 py-1 rounded text-zinc-400 hover:text-white transition cursor-pointer">1Y</button>
+                        <button type="button" onclick="setMultiSolvedTimeRange('3Y')" data-msolved-range="3Y" class="msolved-range-btn px-2.5 py-1 rounded text-zinc-400 hover:text-white transition cursor-pointer">3Y</button>
+                        <button type="button" onclick="setMultiSolvedTimeRange('ALL')" data-msolved-range="ALL" class="msolved-range-btn px-2.5 py-1 rounded bg-zinc-800 text-white font-semibold transition cursor-pointer">ALL</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chart Canvas Container -->
+            <div class="relative h-[360px] sm:h-[440px] w-full">
+                <canvas id="multiSolvedChart"></canvas>
+                <!-- Empty State Overlay -->
+                <div id="multiSolvedChartEmpty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center bg-[#090a0f]/70 rounded-xl border border-dashed border-zinc-800 p-6">
+                    <i data-lucide="check-circle-2" class="w-10 h-10 text-zinc-600 mb-2"></i>
+                    <p class="text-sm font-semibold text-zinc-300">No Accounts Plotted Yet</p>
+                    <p class="text-xs text-zinc-500 mt-1 max-w-md">Add any number of Codeforces handles above or click <span class="text-emerald-400 font-mono">Legends Grinders (4)</span> to compare cumulative problem-solving trajectories.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Summary Problem-Solving Leaderboard Table -->
+        <section class="card-glass rounded-2xl p-5 sm:p-6 overflow-hidden">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                        <i data-lucide="trophy" class="w-5 h-5 text-amber-400"></i>
+                        <span>Active Roster Problem-Solving Leaderboard</span>
+                    </h3>
+                    <p class="text-xs text-zinc-400">Ranked automatically by Total Unique Problems Solved across loaded accounts</p>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-white/[0.08] text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+                            <th class="py-3 px-3">#</th>
+                            <th class="py-3 px-3">Competitor</th>
+                            <th class="py-3 px-3 text-right">Unique Solved</th>
+                            <th class="py-3 px-3 text-right">Avg Difficulty</th>
+                            <th class="py-3 px-3 text-right">Hardest Solved</th>
+                            <th class="py-3 px-3 text-right">Best Single Day</th>
+                            <th class="py-3 px-3 text-right">1st-Try AC %</th>
+                            <th class="py-3 px-3 text-right">Current Rating</th>
+                        </tr>
+                    </thead>
+                    <tbody id="multiSolvedLeaderboardBody" class="divide-y divide-white/[0.05] text-sm font-mono">
+                        <!-- Populated dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/[0.06] py-5 mt-10 text-center text-xs text-zinc-500 font-mono">
+        CF // VERSUS • Powered by Official Codeforces Public API • Real-Time Competitive Analytics
+    </footer>
+
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // =========================================================================
+        // TAB / PAGE SWITCHING (PRESERVES STATE ON ALL 3 PAGES)
+        // =========================================================================
+        let activePage = 'versus';
+        let multiInitialized = false;
+        let multiSolvedInitialized = false;
+
+        function switchPage(page) {
+            activePage = page;
+            const pageVersus = document.getElementById('pageVersus');
+            const pageMulti = document.getElementById('pageMulti');
+            const pageSolved = document.getElementById('pageSolved');
+
+            const tabBtnVersus = document.getElementById('tabBtnVersus');
+            const tabBtnMulti = document.getElementById('tabBtnMulti');
+            const tabBtnSolved = document.getElementById('tabBtnSolved');
+
+            // Hide all pages and reset tab classes
+            [pageVersus, pageMulti, pageSolved].forEach(p => p.classList.add('hidden'));
+            [tabBtnVersus, tabBtnMulti, tabBtnSolved].forEach(btn => {
+                btn.classList.remove('tab-active');
+                btn.classList.add('text-zinc-400');
+            });
+
+            if (page === 'versus') {
+                pageVersus.classList.remove('hidden');
+                tabBtnVersus.classList.add('tab-active');
+                tabBtnVersus.classList.remove('text-zinc-400');
+            } else if (page === 'multi') {
+                pageMulti.classList.remove('hidden');
+                tabBtnMulti.classList.add('tab-active');
+                tabBtnMulti.classList.remove('text-zinc-400');
+
+                if (!multiInitialized) {
+                    multiInitialized = true;
+                    loadMultiPreset(['tourist', 'jiangly', 'Benq', 'Petr', 'Um_nik']);
+                } else if (multiRatingChartInstance) {
+                    multiRatingChartInstance.resize();
+                }
+            } else if (page === 'solved') {
+                pageSolved.classList.remove('hidden');
+                tabBtnSolved.classList.add('tab-active');
+                tabBtnSolved.classList.remove('text-zinc-400');
+
+                if (!multiSolvedInitialized) {
+                    multiSolvedInitialized = true;
+                    loadMultiSolvedPreset(['tourist', 'jiangly', 'Benq', 'Petr']);
+                } else if (multiSolvedChartInstance) {
+                    multiSolvedChartInstance.resize();
+                }
+            }
+        }
+
+        // =========================================================================
+        // PAGE 1: 1v1 VERSUS METER LOGIC
+        // =========================================================================
+        let ratingChartInstance = null;
+        let solvedTimelineChartInstance = null;
+        let difficultyChartInstance = null;
+        let tagsChartInstance = null;
+
+        let solvedTimeRange = 'ALL'; // '3M' | '6M' | '1Y' | '3Y' | 'ALL'
+        let lastVersusPayload = null; // Stores { userA, statsA, userB, statsB } for instant time-range re-renders
+
+        const compareForm = document.getElementById('compareForm');
+        const handleAInput = document.getElementById('handleA');
+        const handleBInput = document.getElementById('handleB');
+        const loadingBox = document.getElementById('loadingBox');
+        const loadingStatus = document.getElementById('loadingStatus');
+        const errorBox = document.getElementById('errorBox');
+        const errorMessage = document.getElementById('errorMessage');
+        const arenaResults = document.getElementById('arenaResults');
+
+        // =========================================================================
+        // SHARED CODEFORCES API CLIENT (WITH CACHING & RATE-LIMIT THROTTLING)
+        // =========================================================================
+        const cfApiCache = new Map();
+        let lastCfRequestTime = 0;
+
+        async function fetchCF(endpoint) {
+            if (cfApiCache.has(endpoint)) {
+                return cfApiCache.get(endpoint);
+            }
+
+            // Enforce minimum 450ms spacing between Codeforces API calls to respect rate limits
+            const now = Date.now();
+            const elapsed = now - lastCfRequestTime;
+            if (elapsed < 450) {
+                await new Promise(resolve => setTimeout(resolve, 450 - elapsed));
+            }
+            lastCfRequestTime = Date.now();
+
+            const url = `https://codeforces.com/api/${endpoint}`;
+            const response = await fetch(url);
+            if (!response.ok) {
+                if (response.status === 400) {
+                    throw new Error('Handle not found or invalid Codeforces API parameter.');
+                }
+                if (response.status === 429 || response.status === 503) {
+                    throw new Error('Codeforces API is temporarily busy/rate-limited. Please wait a few seconds and retry.');
+                }
+                throw new Error(`Codeforces API HTTP Error (${response.status})`);
+            }
+
+            const data = await response.json();
+            if (data.status !== 'OK') {
+                throw new Error(data.comment || 'Codeforces API returned a failure status.');
+            }
+
+            cfApiCache.set(endpoint, data.result);
+            return data.result;
+        }
+
+        function getRankClass(rank) {
+            if (!rank) return 'cf-unrated';
+            const r = rank.toLowerCase();
+            if (r.includes('legendary')) return 'cf-legendary';
+            if (r.includes('international grandmaster')) return 'cf-international-grandmaster';
+            if (r.includes('grandmaster')) return 'cf-grandmaster';
+            if (r.includes('international master')) return 'cf-international-master';
+            if (r.includes('master')) return 'cf-master';
+            if (r.includes('candidate master')) return 'cf-candidate-master';
+            if (r.includes('expert')) return 'cf-expert';
+            if (r.includes('specialist')) return 'cf-specialist';
+            if (r.includes('pupil')) return 'cf-pupil';
+            if (r.includes('newbie')) return 'cf-newbie';
+            return 'cf-unrated';
+        }
+
+        function getRatingTitle(rating) {
+            if (rating >= 3000) return 'Legendary GM';
+            if (rating >= 2600) return 'Intl. GM';
+            if (rating >= 2400) return 'Grandmaster';
+            if (rating >= 2300) return 'Intl. Master';
+            if (rating >= 2100) return 'Master';
+            if (rating >= 1900) return 'Candidate Master';
+            if (rating >= 1600) return 'Expert';
+            if (rating >= 1400) return 'Specialist';
+            if (rating >= 1200) return 'Pupil';
+            return 'Newbie';
+        }
+
+        function processRatingHistory(ratingChanges) {
+            let bestRank = null;
+            let maxPositiveDelta = 0;
+            let maxNegativeDelta = 0;
+
+            const history = ratingChanges.map(rc => {
+                const delta = rc.newRating - rc.oldRating;
+                if (bestRank === null || rc.rank < bestRank) bestRank = rc.rank;
+                if (delta > maxPositiveDelta) maxPositiveDelta = delta;
+                if (delta < maxNegativeDelta) maxNegativeDelta = delta;
+
+                return {
+                    x: rc.ratingUpdateTimeSeconds * 1000,
+                    y: rc.newRating,
+                    delta,
+                    rank: rc.rank,
+                    contestName: rc.contestName
+                };
+            });
+
+            return {
+                contestsCount: ratingChanges.length,
+                bestRank,
+                maxPositiveDelta,
+                maxNegativeDelta,
+                history
+            };
+        }
+
+        function loadPreset(h1, h2) {
+            handleAInput.value = h1;
+            handleBInput.value = h2;
+            runComparison();
+        }
+
+        function swapHandles() {
+            const temp = handleAInput.value;
+            handleAInput.value = handleBInput.value;
+            handleBInput.value = temp;
+            if (handleAInput.value.trim() && handleBInput.value.trim()) {
+                runComparison();
+            }
+        }
+
+        function processSubmissions(submissions) {
+            const uniqueProblems = new Map(); // problemKey -> earliest OK submission
+            const allProblemsAttempted = new Set();
+            const failedBeforeOk = new Set();
+
+            // Sort chronologically so earliest AC timestamp is accurate
+            const sortedSubs = [...submissions].sort((a, b) => a.creationTimeSeconds - b.creationTimeSeconds);
+
+            for (const sub of sortedSubs) {
+                if (!sub.problem) continue;
+                const pKey = `${sub.problem.contestId || 'gym'}-${sub.problem.index}-${sub.problem.name}`;
+                allProblemsAttempted.add(pKey);
+
+                if (sub.verdict === 'OK') {
+                    if (!uniqueProblems.has(pKey)) {
+                        uniqueProblems.set(pKey, sub);
+                    }
+                } else if (!uniqueProblems.has(pKey) && sub.verdict && sub.verdict !== 'TESTING') {
+                    failedBeforeOk.add(pKey);
+                }
+            }
+
+            const ratingBuckets = {
+                '800': 0, '900': 0, '1000': 0, '1100': 0, '1200': 0,
+                '1300': 0, '1400': 0, '1500': 0, '1600': 0, '1700': 0,
+                '1800': 0, '1900': 0, '2000': 0, '2100': 0, '2200': 0,
+                '2300': 0, '2400': 0, '2500': 0, '2600+': 0
+            };
+
+            const tagCounts = {};
+            const dailyNewSolves = new Map(); // 'YYYY-MM-DD' -> count of new unique problems solved that day
+            let ratedSolvedCount = 0;
+            let ratingSum = 0;
+            let hardestProblem = 0;
+            let firstTryCount = 0;
+
+            for (const [pKey, sub] of uniqueProblems.entries()) {
+                if (!failedBeforeOk.has(pKey)) {
+                    firstTryCount++;
+                }
+
+                // End-of-day UTC date aggregation
+                const d = new Date(sub.creationTimeSeconds * 1000);
+                const dateKey = d.toISOString().slice(0, 10);
+                dailyNewSolves.set(dateKey, (dailyNewSolves.get(dateKey) || 0) + 1);
+
+                const p = sub.problem;
+                if (typeof p.rating === 'number') {
+                    ratedSolvedCount++;
+                    ratingSum += p.rating;
+                    if (p.rating > hardestProblem) hardestProblem = p.rating;
+
+                    if (p.rating >= 2600) {
+                        ratingBuckets['2600+']++;
+                    } else if (ratingBuckets[String(p.rating)] !== undefined) {
+                        ratingBuckets[String(p.rating)]++;
+                    }
+                }
+
+                if (Array.isArray(p.tags)) {
+                    for (const tag of p.tags) {
+                        tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+                    }
+                }
+            }
+
+            // Build chronological End-of-Day cumulative progression
+            const sortedDates = Array.from(dailyNewSolves.keys()).sort();
+            let cumulative = 0;
+            let bestSingleDay = 0;
+            const eodTimeline = sortedDates.map(dateStr => {
+                const delta = dailyNewSolves.get(dateStr);
+                if (delta > bestSingleDay) bestSingleDay = delta;
+                cumulative += delta;
+                const eodTimestamp = Date.parse(`${dateStr}T23:59:59Z`);
+                return {
+                    dateStr,
+                    x: eodTimestamp,
+                    y: cumulative,
+                    delta
+                };
+            });
+
+            const uniqueSolved = uniqueProblems.size;
+            const avgDifficulty = ratedSolvedCount > 0 ? Math.round(ratingSum / ratedSolvedCount) : 0;
+            const firstTryRate = uniqueSolved > 0 ? Math.round((firstTryCount / uniqueSolved) * 100) : 0;
+
+            return {
+                totalSubmissions: submissions.length,
+                uniqueSolved,
+                avgDifficulty,
+                hardestProblem,
+                firstTryRate,
+                bestSingleDay,
+                ratingBuckets,
+                tagCounts,
+                eodTimeline
+            };
+        }
+
+        function setSolvedTimeRange(range) {
+            solvedTimeRange = range;
+            document.querySelectorAll('.solved-range-btn').forEach(btn => {
+                if (btn.dataset.solvedRange === range) {
+                    btn.classList.add('bg-zinc-800', 'text-white', 'font-semibold');
+                    btn.classList.remove('text-zinc-400');
+                } else {
+                    btn.classList.remove('bg-zinc-800', 'text-white', 'font-semibold');
+                    btn.classList.add('text-zinc-400');
+                }
+            });
+
+            if (lastVersusPayload) {
+                const { userA, statsA, userB, statsB } = lastVersusPayload;
+                renderSolvedTimelineChart(userA, statsA, userB, statsB);
+            }
+        }
+
+        function buildSynchronizedSolvedSeries(timelineA, timelineB, range) {
+            const allDatesSet = new Set();
+            timelineA.forEach(pt => allDatesSet.add(pt.dateStr));
+            timelineB.forEach(pt => allDatesSet.add(pt.dateStr));
+
+            // Always include today's UTC date so curves extend cleanly to present
+            const todayStr = new Date().toISOString().slice(0, 10);
+            allDatesSet.add(todayStr);
+
+            let sortedDates = Array.from(allDatesSet).sort();
+            if (sortedDates.length === 0) return { seriesA: [], seriesB: [] };
+
+            const mapA = new Map(timelineA.map(pt => [pt.dateStr, pt]));
+            const mapB = new Map(timelineB.map(pt => [pt.dateStr, pt]));
+
+            let cutoffMs = 0;
+            if (range !== 'ALL') {
+                const now = Date.now();
+                const dayMs = 24 * 60 * 60 * 1000;
+                const lookback = { '3M': 90, '6M': 180, '1Y': 365, '3Y': 1095 }[range] || 0;
+                cutoffMs = now - lookback * dayMs;
+            }
+
+            let curA = 0;
+            let curB = 0;
+            const seriesA = [];
+            const seriesB = [];
+
+            for (const dStr of sortedDates) {
+                const ptA = mapA.get(dStr);
+                const ptB = mapB.get(dStr);
+                const deltaA = ptA ? ptA.delta : 0;
+                const deltaB = ptB ? ptB.delta : 0;
+                if (ptA) curA = ptA.y;
+                if (ptB) curB = ptB.y;
+
+                const ts = Date.parse(`${dStr}T23:59:59Z`);
+                if (ts >= cutoffMs) {
+                    seriesA.push({ x: ts, y: curA, delta: deltaA, dateStr: dStr });
+                    seriesB.push({ x: ts, y: curB, delta: deltaB, dateStr: dStr });
+                }
+            }
+
+            return { seriesA, seriesB };
+        }
+
+        function renderTugOfWarMeters(statsA, statsB) {
+            const metrics = [
+                {
+                    label: 'Current Rating',
+                    valA: statsA.currentRating,
+                    valB: statsB.currentRating,
+                    format: v => v > 0 ? v.toLocaleString() : 'Unrated'
+                },
+                {
+                    label: 'Peak Max Rating',
+                    valA: statsA.maxRating,
+                    valB: statsB.maxRating,
+                    format: v => v > 0 ? v.toLocaleString() : 'Unrated'
+                },
+                {
+                    label: 'Unique Problems Solved',
+                    valA: statsA.uniqueSolved,
+                    valB: statsB.uniqueSolved,
+                    format: v => v.toLocaleString()
+                },
+                {
+                    label: 'Contests Participated',
+                    valA: statsA.contestsCount,
+                    valB: statsB.contestsCount,
+                    format: v => v.toLocaleString()
+                },
+                {
+                    label: 'Avg Solved Difficulty',
+                    valA: statsA.avgDifficulty,
+                    valB: statsB.avgDifficulty,
+                    format: v => v > 0 ? v.toLocaleString() : 'N/A'
+                },
+                {
+                    label: 'Hardest Problem Solved',
+                    valA: statsA.hardestProblem,
+                    valB: statsB.hardestProblem,
+                    format: v => v > 0 ? v.toLocaleString() : 'N/A'
+                },
+                {
+                    label: 'First-Try AC Rate',
+                    valA: statsA.firstTryRate,
+                    valB: statsB.firstTryRate,
+                    format: v => `${v}%`
+                }
+            ];
+
+            const container = document.getElementById('metersContainer');
+            container.innerHTML = '';
+
+            let winsA = 0;
+            let winsB = 0;
+            let weightedScoreA = 0;
+            let weightedScoreB = 0;
+
+            for (const m of metrics) {
+                const aWins = m.valA > m.valB;
+                const bWins = m.valB > m.valA;
+                if (aWins) winsA++;
+                if (bWins) winsB++;
+
+                const sum = m.valA + m.valB;
+                const pctA = sum > 0 ? Math.max(8, Math.min(92, (m.valA / sum) * 100)) : 50;
+                const pctB = 100 - pctA;
+
+                weightedScoreA += pctA;
+                weightedScoreB += pctB;
+
+                const crownA = aWins ? `<span class="text-amber-400 ml-1" title="Category Winner">👑</span>` : '';
+                const crownB = bWins ? `<span class="text-amber-400 mr-1" title="Category Winner">👑</span>` : '';
+
+                const row = document.createElement('div');
+                row.className = 'space-y-1.5';
+                row.innerHTML = `
+                    <div class="flex items-center justify-between text-xs sm:text-sm font-mono">
+                        <span class="${aWins ? 'text-rose-400 font-extrabold' : 'text-zinc-400'}">${m.format(m.valA)}${crownA}</span>
+                        <span class="text-zinc-300 font-sans font-semibold text-xs uppercase tracking-wider">${m.label}</span>
+                        <span class="${bWins ? 'text-cyan-400 font-extrabold' : 'text-zinc-400'}">${crownB}${m.format(m.valB)}</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-[#08090d] rounded-full overflow-hidden flex items-center p-[1px] border border-zinc-800/80">
+                        <div class="h-full rounded-l-full bg-gradient-to-r from-rose-600 to-rose-400 transition-all duration-700" style="width: ${pctA.toFixed(1)}%"></div>
+                        <div class="w-[2px] h-full bg-zinc-950 shrink-0"></div>
+                        <div class="h-full rounded-r-full bg-gradient-to-l from-cyan-500 to-cyan-300 transition-all duration-700" style="width: ${pctB.toFixed(1)}%"></div>
+                    </div>
+                `;
+                container.appendChild(row);
+            }
+
+            const totalWeight = weightedScoreA + weightedScoreB;
+            const edgeA = totalWeight > 0 ? Math.round((weightedScoreA / totalWeight) * 100) : 50;
+            const edgeB = 100 - edgeA;
+
+            document.getElementById('winsCountA').textContent = winsA;
+            document.getElementById('winsCountB').textContent = winsB;
+            document.getElementById('powerPctA').textContent = `${edgeA}% Edge`;
+            document.getElementById('powerPctB').textContent = `${edgeB}% Edge`;
+            document.getElementById('masterBarA').style.width = `${edgeA}%`;
+            document.getElementById('masterBarB').style.width = `${edgeB}%`;
+
+            const verdictBadge = document.getElementById('verdictBadge');
+            if (winsA > winsB) {
+                verdictBadge.textContent = `${statsA.handle} DOMINATES (${winsA}-${winsB})`;
+                verdictBadge.className = 'px-2.5 py-0.5 rounded bg-rose-500/15 border border-rose-500/40 text-rose-300 font-bold uppercase text-xs font-mono';
+            } else if (winsB > winsA) {
+                verdictBadge.textContent = `${statsB.handle} DOMINATES (${winsB}-${winsA})`;
+                verdictBadge.className = 'px-2.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 font-bold uppercase text-xs font-mono';
+            } else {
+                verdictBadge.textContent = `DEADLOCK DRAW (${winsA}-${winsB})`;
+                verdictBadge.className = 'px-2.5 py-0.5 rounded bg-purple-500/15 border border-purple-500/40 text-purple-300 font-bold uppercase text-xs font-mono';
+            }
+        }
+
+        function renderRatingChart(userA, statsA, userB, statsB) {
+            const ctx = document.getElementById('ratingChart').getContext('2d');
+            if (ratingChartInstance) ratingChartInstance.destroy();
+
+            ratingChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    datasets: [
+                        {
+                            label: userA.handle,
+                            data: statsA.history,
+                            borderColor: '#f43f5e',
+                            backgroundColor: 'rgba(244, 63, 94, 0.12)',
+                            borderWidth: 2.2,
+                            pointRadius: statsA.history.length > 120 ? 1.5 : 3,
+                            pointHoverRadius: 6,
+                            tension: 0.15
+                        },
+                        {
+                            label: userB.handle,
+                            data: statsB.history,
+                            borderColor: '#06b6d4',
+                            backgroundColor: 'rgba(6, 182, 212, 0.12)',
+                            borderWidth: 2.2,
+                            pointRadius: statsB.history.length > 120 ? 1.5 : 3,
+                            pointHoverRadius: 6,
+                            tension: 0.15
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'nearest', intersect: false },
+                    scales: {
+                        x: {
+                            type: 'time',
+                            time: { tooltipFormat: 'MMM d, yyyy' },
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#71717a', font: { family: 'JetBrains Mono', size: 11 } }
+                        },
+                        y: {
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#71717a', font: { family: 'JetBrains Mono', size: 11 } }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: { color: '#e4e4e7', font: { family: 'JetBrains Mono', size: 12 } }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(9, 10, 15, 0.95)',
+                            borderColor: 'rgba(255, 255, 255, 0.12)',
+                            borderWidth: 1,
+                            titleFont: { family: 'JetBrains Mono', size: 12 },
+                            bodyFont: { family: 'JetBrains Mono', size: 11 },
+                            callbacks: {
+                                label: ctx => {
+                                    const raw = ctx.raw;
+                                    const sign = raw.delta >= 0 ? '+' : '';
+                                    return `${ctx.dataset.label}: ${raw.y} (${sign}${raw.delta}) • Rank #${raw.rank}`;
+                                },
+                                afterLabel: ctx => ctx.raw.contestName ? `  ${ctx.raw.contestName}` : ''
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderSolvedTimelineChart(userA, statsA, userB, statsB) {
+            const ctx = document.getElementById('solvedTimelineChart').getContext('2d');
+            if (solvedTimelineChartInstance) solvedTimelineChartInstance.destroy();
+
+            const { seriesA, seriesB } = buildSynchronizedSolvedSeries(
+                statsA.eodTimeline,
+                statsB.eodTimeline,
+                solvedTimeRange
+            );
+
+            solvedTimelineChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    datasets: [
+                        {
+                            label: userA.handle,
+                            data: seriesA,
+                            borderColor: '#f43f5e',
+                            backgroundColor: 'rgba(244, 63, 94, 0.10)',
+                            borderWidth: 2.2,
+                            stepped: 'after',
+                            pointRadius: 0,
+                            pointHoverRadius: 5,
+                            fill: false
+                        },
+                        {
+                            label: userB.handle,
+                            data: seriesB,
+                            borderColor: '#06b6d4',
+                            backgroundColor: 'rgba(6, 182, 212, 0.10)',
+                            borderWidth: 2.2,
+                            stepped: 'after',
+                            pointRadius: 0,
+                            pointHoverRadius: 5,
+                            fill: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: {
+                            type: 'time',
+                            time: { tooltipFormat: 'MMM d, yyyy' },
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#71717a', font: { family: 'JetBrains Mono', size: 11 } }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#71717a', font: { family: 'JetBrains Mono', size: 11 } }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: { color: '#e4e4e7', font: { family: 'JetBrains Mono', size: 12 } }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(9, 10, 15, 0.95)',
+                            borderColor: 'rgba(255, 255, 255, 0.12)',
+                            borderWidth: 1,
+                            titleFont: { family: 'JetBrains Mono', size: 12 },
+                            bodyFont: { family: 'JetBrains Mono', size: 11 },
+                            callbacks: {
+                                title: items => items.length ? `EOD: ${items[0].raw.dateStr}` : '',
+                                label: ctx => {
+                                    const raw = ctx.raw;
+                                    const deltaTxt = raw.delta > 0 ? ` (+${raw.delta} solved that day)` : '';
+                                    return `${ctx.dataset.label}: ${raw.y.toLocaleString()} solved${deltaTxt}`;
+                                },
+                                footer: items => {
+                                    if (items.length < 2) return '';
+                                    const v0 = items[0].raw.y;
+                                    const v1 = items[1].raw.y;
+                                    const diff = Math.abs(v0 - v1);
+                                    if (diff === 0) return 'Lead Gap: Tied';
+                                    const leader = v0 > v1 ? items[0].dataset.label : items[1].dataset.label;
+                                    return `Lead Gap: ${leader} (+${diff.toLocaleString()} ahead)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderDifficultyChart(userA, statsA, userB, statsB) {
+            const ctx = document.getElementById('difficultyChart').getContext('2d');
+            if (difficultyChartInstance) difficultyChartInstance.destroy();
+
+            const labels = Object.keys(statsA.ratingBuckets);
+            const dataA = labels.map(k => statsA.ratingBuckets[k] || 0);
+            const dataB = labels.map(k => statsB.ratingBuckets[k] || 0);
+
+            difficultyChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: userA.handle,
+                            data: dataA,
+                            backgroundColor: 'rgba(244, 63, 94, 0.8)',
+                            borderColor: '#f43f5e',
+                            borderWidth: 1,
+                            borderRadius: 4
+                        },
+                        {
+                            label: userB.handle,
+                            data: dataB,
+                            backgroundColor: 'rgba(6, 182, 212, 0.8)',
+                            borderColor: '#06b6d4',
+                            borderWidth: 1,
+                            borderRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#71717a', font: { family: 'JetBrains Mono', size: 10 } }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#71717a', font: { family: 'JetBrains Mono', size: 11 } }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: { color: '#e4e4e7', font: { family: 'JetBrains Mono', size: 12 } }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(9, 10, 15, 0.95)',
+                            borderColor: 'rgba(255, 255, 255, 0.12)',
+                            borderWidth: 1,
+                            titleFont: { family: 'JetBrains Mono', size: 12 },
+                            bodyFont: { family: 'JetBrains Mono', size: 11 }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderTagsChart(userA, statsA, userB, statsB) {
+            const ctx = document.getElementById('tagsChart').getContext('2d');
+            if (tagsChartInstance) tagsChartInstance.destroy();
+
+            const coreTags = [
+                'dp',
+                'greedy',
+                'math',
+                'data structures',
+                'graphs',
+                'trees',
+                'binary search',
+                'constructive algorithms'
+            ];
+            const shortLabels = [
+                'DP',
+                'Greedy',
+                'Math',
+                'Data Struct',
+                'Graphs',
+                'Trees',
+                'Binary Search',
+                'Constructive'
+            ];
+
+            const dataA = coreTags.map(t => statsA.tagCounts[t] || 0);
+            const dataB = coreTags.map(t => statsB.tagCounts[t] || 0);
+
+            tagsChartInstance = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: shortLabels,
+                    datasets: [
+                        {
+                            label: userA.handle,
+                            data: dataA,
+                            borderColor: '#f43f5e',
+                            backgroundColor: 'rgba(244, 63, 94, 0.18)',
+                            pointBackgroundColor: '#f43f5e',
+                            borderWidth: 2
+                        },
+                        {
+                            label: userB.handle,
+                            data: dataB,
+                            borderColor: '#06b6d4',
+                            backgroundColor: 'rgba(6, 182, 212, 0.18)',
+                            pointBackgroundColor: '#06b6d4',
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { color: 'rgba(255, 255, 255, 0.08)' },
+                            grid: { color: 'rgba(255, 255, 255, 0.08)' },
+                            pointLabels: { color: '#d4d4d8', font: { family: 'JetBrains Mono', size: 10 } },
+                            ticks: { display: false, backdropColor: 'transparent' }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: { color: '#e4e4e7', font: { family: 'JetBrains Mono', size: 12 } }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(9, 10, 15, 0.95)',
+                            borderColor: 'rgba(255, 255, 255, 0.12)',
+                            borderWidth: 1,
+                            titleFont: { family: 'JetBrains Mono', size: 12 },
+                            bodyFont: { family: 'JetBrains Mono', size: 11 }
+                        }
+                    }
+                }
+            });
+        }
+
+        async function runComparison() {
+            const hA = handleAInput.value.trim();
+            const hB = handleBInput.value.trim();
+            if (!hA || !hB) return;
+
+            errorBox.classList.add('hidden');
+            arenaResults.classList.add('hidden');
+            loadingBox.classList.remove('hidden');
+
+            try {
+                loadingStatus.textContent = `Fetching profile info for ${hA} & ${hB}...`;
+                const usersInfo = await fetchCF(`user.info?handles=${encodeURIComponent(hA)};${encodeURIComponent(hB)}`);
+                const userA = usersInfo[0];
+                const userB = usersInfo[1];
+
+                loadingStatus.textContent = `Loading rating history for ${userA.handle}...`;
+                const ratingRawA = await fetchCF(`user.rating?handle=${encodeURIComponent(userA.handle)}`);
+
+                loadingStatus.textContent = `Loading rating history for ${userB.handle}...`;
+                const ratingRawB = await fetchCF(`user.rating?handle=${encodeURIComponent(userB.handle)}`);
+
+                loadingStatus.textContent = `Analyzing submissions for ${userA.handle}...`;
+                const subsRawA = await fetchCF(`user.status?handle=${encodeURIComponent(userA.handle)}`);
+
+                loadingStatus.textContent = `Analyzing submissions for ${userB.handle}...`;
+                const subsRawB = await fetchCF(`user.status?handle=${encodeURIComponent(userB.handle)}`);
+
+                const rStatsA = processRatingHistory(ratingRawA);
+                const rStatsB = processRatingHistory(ratingRawB);
+                const sStatsA = processSubmissions(subsRawA);
+                const sStatsB = processSubmissions(subsRawB);
+
+                const statsA = {
+                    handle: userA.handle,
+                    currentRating: userA.rating || 0,
+                    maxRating: userA.maxRating || 0,
+                    ...rStatsA,
+                    ...sStatsA
+                };
+
+                const statsB = {
+                    handle: userB.handle,
+                    currentRating: userB.rating || 0,
+                    maxRating: userB.maxRating || 0,
+                    ...rStatsB,
+                    ...sStatsB
+                };
+
+                lastVersusPayload = { userA, statsA, userB, statsB };
+
+                // Populate Player A Profile Card
+                document.getElementById('avatarA').src = userA.titlePhoto || 'https://placehold.co/80x80/18181b/f43f5e?text=P1';
+                const rankAEl = document.getElementById('rankBadgeA');
+                rankAEl.textContent = userA.rank || 'Unrated';
+                rankAEl.className = `inline-block text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-zinc-950 border border-zinc-800 mb-1 font-bold ${getRankClass(userA.rank)}`;
+
+                const handleAEl = document.getElementById('displayHandleA');
+                handleAEl.textContent = userA.handle;
+                handleAEl.className = `text-xl sm:text-2xl font-black truncate tracking-tight ${getRankClass(userA.rank)}`;
+
+                const fullNameA = [userA.firstName, userA.lastName].filter(Boolean).join(' ');
+                document.getElementById('realNameA').textContent = fullNameA || (userA.country || 'Codeforces Competitor');
+                document.getElementById('orgA').textContent = [userA.organization, userA.country].filter(Boolean).join(' • ');
+                document.getElementById('cardRatingA').textContent = userA.rating || 'Unrated';
+                document.getElementById('cardMaxRatingA').textContent = userA.maxRating || 'Unrated';
+                document.getElementById('cardContribA').textContent = (userA.contribution >= 0 ? '+' : '') + (userA.contribution || 0);
+                document.getElementById('legendNameA').textContent = userA.handle;
+
+                // Populate Player B Profile Card
+                document.getElementById('avatarB').src = userB.titlePhoto || 'https://placehold.co/80x80/18181b/06b6d4?text=P2';
+                const rankBEl = document.getElementById('rankBadgeB');
+                rankBEl.textContent = userB.rank || 'Unrated';
+                rankBEl.className = `inline-block text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-zinc-950 border border-zinc-800 mb-1 font-bold ${getRankClass(userB.rank)}`;
+
+                const handleBEl = document.getElementById('displayHandleB');
+                handleBEl.textContent = userB.handle;
+                handleBEl.className = `text-xl sm:text-2xl font-black truncate tracking-tight ${getRankClass(userB.rank)}`;
+
+                const fullNameB = [userB.firstName, userB.lastName].filter(Boolean).join(' ');
+                document.getElementById('realNameB').textContent = fullNameB || (userB.country || 'Codeforces Competitor');
+                document.getElementById('orgB').textContent = [userB.organization, userB.country].filter(Boolean).join(' • ');
+                document.getElementById('cardRatingB').textContent = userB.rating || 'Unrated';
+                document.getElementById('cardMaxRatingB').textContent = userB.maxRating || 'Unrated';
+                document.getElementById('cardContribB').textContent = (userB.contribution >= 0 ? '+' : '') + (userB.contribution || 0);
+                document.getElementById('legendNameB').textContent = userB.handle;
+
+                // Secondary Telemetry Strip
+                document.getElementById('bestRankA').textContent = statsA.bestRank ? `#${statsA.bestRank}` : '-';
+                document.getElementById('bestRankB').textContent = statsB.bestRank ? `#${statsB.bestRank}` : '-';
+                document.getElementById('maxGainA').textContent = statsA.maxPositiveDelta > 0 ? `+${statsA.maxPositiveDelta}` : '0';
+                document.getElementById('maxGainB').textContent = statsB.maxPositiveDelta > 0 ? `+${statsB.maxPositiveDelta}` : '0';
+                document.getElementById('maxDropA').textContent = statsA.maxNegativeDelta < 0 ? `${statsA.maxNegativeDelta}` : '0';
+                document.getElementById('maxDropB').textContent = statsB.maxNegativeDelta < 0 ? `${statsB.maxNegativeDelta}` : '0';
+                document.getElementById('totalSubsA').textContent = statsA.totalSubmissions.toLocaleString();
+                document.getElementById('totalSubsB').textContent = statsB.totalSubmissions.toLocaleString();
+
+                // Render Tug-of-War & Charts
+                renderTugOfWarMeters(statsA, statsB);
+                loadingBox.classList.add('hidden');
+                arenaResults.classList.remove('hidden');
+
+                renderRatingChart(userA, statsA, userB, statsB);
+                renderSolvedTimelineChart(userA, statsA, userB, statsB);
+                renderDifficultyChart(userA, statsA, userB, statsB);
+                renderTagsChart(userA, statsA, userB, statsB);
+            } catch (err) {
+                loadingBox.classList.add('hidden');
+                errorMessage.textContent = err.message || 'Failed to fetch Codeforces profile data.';
+                errorBox.classList.remove('hidden');
+            }
+        }
+
+        compareForm.addEventListener('submit', e => {
+            e.preventDefault();
+            runComparison();
+        });
+
+        // =========================================================================
+        // SHARED DISTINCT COLOR GENERATOR FOR UNLIMITED ACCOUNTS
+        // =========================================================================
+        const BASE_PALETTE = [
+            '#f43f5e', // Rose
+            '#06b6d4', // Cyan
+            '#a855f7', // Purple
+            '#22c55e', // Emerald
+            '#f59e0b', // Amber
+            '#3b82f6', // Blue
+            '#ec4899', // Pink
+            '#14b8a6', // Teal
+            '#eab308', // Yellow
+            '#8b5cf6'  // Violet
+        ];
+
+        function getAccountColor(index) {
+            if (index < BASE_PALETTE.length) return BASE_PALETTE[index];
+            const hue = Math.round(((index - BASE_PALETTE.length) * 137.508) % 360);
+            return `hsl(${hue}, 82%, 60%)`;
+        }
+
+        // =========================================================================
+        // PAGE 2: MULTI-ACCOUNT RATING GRAPH (UNLIMITED ACCOUNTS)
+        // =========================================================================
+        let multiAccounts = []; // { handle, user, rStats, color, visible }
+        let multiTimeRange = 'ALL';
+        let showRankBands = true;
+        let multiRatingChartInstance = null;
+
+        function showMultiStatus(msg, isError = false) {
+            const banner = document.getElementById('multiStatusBanner');
+            if (!msg) {
+                banner.classList.add('hidden');
+                return;
+            }
+            banner.classList.remove('hidden');
+            banner.className = isError
+                ? 'rounded-xl px-4 py-3 text-xs font-mono flex items-center justify-between gap-3 bg-rose-950/60 border border-rose-500/40 text-rose-200'
+                : 'rounded-xl px-4 py-3 text-xs font-mono flex items-center justify-between gap-3 bg-cyan-950/50 border border-cyan-500/30 text-cyan-200';
+            banner.innerHTML = `<span>${msg}</span><button type="button" onclick="showMultiStatus('')" class="text-zinc-400 hover:text-white cursor-pointer">✕</button>`;
+        }
+
+        async function addMultiAccount(rawHandle) {
+            const handle = rawHandle.trim();
+            if (!handle) return;
+
+            if (multiAccounts.some(a => a.handle.toLowerCase() === handle.toLowerCase())) {
+                showMultiStatus(`Handle "${handle}" is already in the rating roster.`, true);
+                return;
+            }
+
+            const btn = document.getElementById('multiAddBtn');
+            btn.disabled = true;
+            showMultiStatus(`Fetching rating history for ${handle}...`, false);
+
+            try {
+                const users = await fetchCF(`user.info?handles=${encodeURIComponent(handle)}`);
+                const user = users[0];
+                if (multiAccounts.some(a => a.handle.toLowerCase() === user.handle.toLowerCase())) {
+                    showMultiStatus(`Handle "${user.handle}" is already loaded.`, true);
+                    btn.disabled = false;
+                    return;
+                }
+
+                const ratingRaw = await fetchCF(`user.rating?handle=${encodeURIComponent(user.handle)}`);
+                const rStats = processRatingHistory(ratingRaw);
+                const color = getAccountColor(multiAccounts.length);
+
+                multiAccounts.push({
+                    handle: user.handle,
+                    user,
+                    rStats,
+                    color,
+                    visible: true
+                });
+
+                showMultiStatus('');
+                renderMultiUI();
+            } catch (err) {
+                showMultiStatus(`Could not load "${handle}": ${err.message}`, true);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function loadMultiPreset(handles) {
+            multiAccounts = [];
+            renderMultiUI();
+            for (const h of handles) {
+                await addMultiAccount(h);
+            }
+        }
+
+        function clearMultiAccounts() {
+            multiAccounts = [];
+            showMultiStatus('');
+            renderMultiUI();
+        }
+
+        function toggleMultiAccountVisibility(idx) {
+            if (!multiAccounts[idx]) return;
+            multiAccounts[idx].visible = !multiAccounts[idx].visible;
+            renderMultiUI();
+        }
+
+        function removeMultiAccount(idx, event) {
+            if (event) event.stopPropagation();
+            multiAccounts.splice(idx, 1);
+            multiAccounts.forEach((acc, i) => { acc.color = getAccountColor(i); });
+            renderMultiUI();
+        }
+
+        function setMultiTimeRange(range) {
+            multiTimeRange = range;
+            document.querySelectorAll('.range-btn').forEach(btn => {
+                if (btn.dataset.range === range) {
+                    btn.classList.add('bg-zinc-800', 'text-white', 'font-semibold');
+                    btn.classList.remove('text-zinc-400');
+                } else {
+                    btn.classList.remove('bg-zinc-800', 'text-white', 'font-semibold');
+                    btn.classList.add('text-zinc-400');
+                }
+            });
+            renderMultiChart();
+        }
+
+        function toggleRankBands() {
+            showRankBands = !showRankBands;
+            const btn = document.getElementById('toggleRankBandsBtn');
+            const legend = document.getElementById('rankBandLegend');
+            if (showRankBands) {
+                btn.className = 'px-3 py-1.5 rounded-lg text-xs font-mono border border-purple-500/40 bg-purple-500/15 text-purple-200 flex items-center gap-1.5 transition cursor-pointer';
+                btn.querySelector('span').textContent = 'Rank Bands: ON';
+                legend.classList.remove('hidden');
+            } else {
+                btn.className = 'px-3 py-1.5 rounded-lg text-xs font-mono border border-zinc-800 bg-[#08090d] text-zinc-400 flex items-center gap-1.5 transition cursor-pointer';
+                btn.querySelector('span').textContent = 'Rank Bands: OFF';
+                legend.classList.add('hidden');
+            }
+            renderMultiChart();
+        }
+
+        // Custom Chart.js plugin to draw Codeforces rank background bands
+        const cfRankBandsPlugin = {
+            id: 'cfRankBands',
+            beforeDraw(chart) {
+                if (!showRankBands) return;
+                const { ctx, chartArea, scales } = chart;
+                if (!chartArea || !scales.y) return;
+
+                const bands = [
+                    { min: -500, max: 1200, color: 'rgba(156, 163, 175, 0.06)' },
+                    { min: 1200, max: 1400, color: 'rgba(34, 197, 94, 0.06)' },
+                    { min: 1400, max: 1600, color: 'rgba(0, 196, 180, 0.06)' },
+                    { min: 1600, max: 1900, color: 'rgba(68, 138, 255, 0.06)' },
+                    { min: 1900, max: 2100, color: 'rgba(192, 68, 255, 0.06)' },
+                    { min: 2100, max: 2400, color: 'rgba(255, 152, 26, 0.07)' },
+                    { min: 2400, max: 5000, color: 'rgba(255, 42, 42, 0.07)' }
+                ];
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
+                ctx.clip();
+
+                for (const b of bands) {
+                    const yTop = scales.y.getPixelForValue(b.max);
+                    const yBottom = scales.y.getPixelForValue(b.min);
+                    ctx.fillStyle = b.color;
+                    ctx.fillRect(chartArea.left, yTop, chartArea.right - chartArea.left, yBottom - yTop);
+                }
+                ctx.restore();
+            }
+        };
+
+        function renderMultiUI() {
+            document.getElementById('multiSlotCounter').textContent = `${multiAccounts.length} Active`;
+
+            // Render Account Cards
+            const cardsContainer = document.getElementById('multiAccountCards');
+            cardsContainer.innerHTML = '';
+
+            multiAccounts.forEach((acc, idx) => {
+                const card = document.createElement('div');
+                card.onclick = () => toggleMultiAccountVisibility(idx);
+                card.className = `p-3 rounded-xl border transition cursor-pointer select-none flex items-center justify-between gap-2 ${
+                    acc.visible
+                        ? 'bg-[#0b0c12] border-white/[0.12] hover:border-white/[0.24]'
+                        : 'bg-[#08090d]/50 border-white/[0.04] opacity-45'
+                }`;
+                card.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${acc.color}; box-shadow: 0 0 10px ${acc.color};"></span>
+                        <div class="min-w-0">
+                            <div class="font-mono font-bold text-xs truncate ${getRankClass(acc.user.rank)}">${acc.handle}</div>
+                            <div class="font-mono text-[11px] text-zinc-400">
+                                ${acc.user.rating || 'Unrated'} <span class="text-zinc-600">• max ${acc.user.maxRating || '-'}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="removeMultiAccount(${idx}, event)" title="Remove ${acc.handle}" class="p-1 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition cursor-pointer">
+                        ✕
+                    </button>
+                `;
+                cardsContainer.appendChild(card);
+            });
+
+            renderMultiChart();
+            renderMultiLeaderboard();
+        }
+
+        function renderMultiChart() {
+            const emptyOverlay = document.getElementById('multiChartEmpty');
+            const visibleAccounts = multiAccounts.filter(a => a.visible);
+
+            if (visibleAccounts.length === 0) {
+                emptyOverlay.classList.remove('hidden');
+                if (multiRatingChartInstance) {
+                    multiRatingChartInstance.destroy();
+                    multiRatingChartInstance = null;
+                }
+                return;
+            }
+            emptyOverlay.classList.add('hidden');
+
+            let cutoffMs = 0;
+            if (multiTimeRange !== 'ALL') {
+                const dayMs = 24 * 60 * 60 * 1000;
+                const days = { '6M': 180, '1Y': 365, '3Y': 1095 }[multiTimeRange] || 0;
+                cutoffMs = Date.now() - days * dayMs;
+            }
+
+            const datasets = visibleAccounts.map(acc => {
+                const filtered = cutoffMs > 0
+                    ? acc.rStats.history.filter(pt => pt.x >= cutoffMs)
+                    : acc.rStats.history;
+
+                return {
+                    label: acc.handle,
+                    data: filtered,
+                    borderColor: acc.color,
+                    backgroundColor: acc.color,
+                    borderWidth: 2.2,
+                    pointRadius: filtered.length > 140 ? 1.5 : 3,
+                    pointHoverRadius: 6,
+                    tension: 0.15
+                };
+            });
+
+            const ctx = document.getElementById('multiRatingChart').getContext('2d');
+            if (multiRatingChartInstance) multiRatingChartInstance.destroy();
+
+            multiRatingChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: { datasets },
+                plugins: [cfRankBandsPlugin],
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'nearest', intersect: false },
+                    scales: {
+                        x: {
+                            type: 'time',
+                            time: { tooltipFormat: 'MMM d, yyyy' },
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#71717a', font: { family: 'JetBrains Mono', size: 11 } }
+                        },
+                        y: {
+                            grid: { color: 'rgba(255, 255, 255, 0.06)' },
+                            ticks: { color: '#71717a', font: { family: 'JetBrains Mono', size: 11 } }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: { color: '#e4e4e7', font: { family: 'JetBrains Mono', size: 12 } }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(9, 10, 15, 0.96)',
+                            borderColor: 'rgba(255, 255, 255, 0.12)',
+                            borderWidth: 1,
+                            titleFont: { family: 'JetBrains Mono', size: 12 },
+                            bodyFont: { family: 'JetBrains Mono', size: 11 },
+                            callbacks: {
+                                label: ctx => {
+                                    const raw = ctx.raw;
+                                    const sign = raw.delta >= 0 ? '+' : '';
+                                    return `${ctx.dataset.label}: ${raw.y} [${getRatingTitle(raw.y)}] (${sign}${raw.delta}) • #${raw.rank}`;
+                                },
+                                afterLabel: ctx => ctx.raw.contestName ? `  ${ctx.raw.contestName}` : ''
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderMultiLeaderboard() {
+            const tbody = document.getElementById('multiLeaderboardBody');
+            tbody.innerHTML = '';
+
+            if (multiAccounts.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-zinc-500 text-xs">No accounts loaded yet.</td></tr>`;
+                return;
+            }
+
+            const sorted = [...multiAccounts].sort((a, b) => (b.user.rating || 0) - (a.user.rating || 0));
+            sorted.forEach((acc, i) => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-white/[0.03] transition';
+                tr.innerHTML = `
+                    <td class="py-3 px-3 text-zinc-500 font-bold">#${i + 1}</td>
+                    <td class="py-3 px-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${acc.color};"></span>
+                            <span class="font-bold ${getRankClass(acc.user.rank)}">${acc.handle}</span>
+                        </div>
+                    </td>
+                    <td class="py-3 px-3 text-xs capitalize ${getRankClass(acc.user.rank)}">${acc.user.rank || 'Unrated'}</td>
+                    <td class="py-3 px-3 text-right font-extrabold text-white">${acc.user.rating || 'Unrated'}</td>
+                    <td class="py-3 px-3 text-right text-zinc-300">${acc.user.maxRating || '-'}</td>
+                    <td class="py-3 px-3 text-right text-zinc-400">${acc.rStats.contestsCount}</td>
+                    <td class="py-3 px-3 text-right text-emerald-400">${acc.rStats.maxPositiveDelta > 0 ? '+' + acc.rStats.maxPositiveDelta : '0'}</td>
+                    <td class="py-3 px-3 text-right text-cyan-400">${acc.rStats.bestRank ? '#' + acc.rStats.bestRank : '-'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        document.getElementById('multiAddForm').addEventListener('submit', e => {
+            e.preventDefault();
+            const input = document.getElementById('multiHandleInput');
+            const val = input.value.trim();
+            if (val) {
+                input.value = '';
+                addMultiAccount(val);
+            }
+        });
+
+        // =========================================================================
+        // PAGE 3: MULTI-ACCOUNT PROBLEMS SOLVED GRAPH (UNLIMITED ACCOUNTS)
+        // =========================================================================
+        let multiSolvedAccounts = []; // { handle, user, sStats, color, visible }
+        let multiSolvedTimeRange = 'ALL';
+        let multiSolvedStepped = true;
+        let multiSolvedChartInstance = null;
+
+        function showMultiSolvedStatus(msg, isError = false) {
+            const banner = document.getElementById('multiSolvedStatusBanner');
+            if (!msg) {
+                banner.classList.add('hidden');
+                return;
+            }
+            banner.classList.remove('hidden');
+            banner.className = isError
+                ? 'rounded-xl px-4 py-3 text-xs font-mono flex items-center justify-between gap-3 bg-rose-950/60 border border-rose-500/40 text-rose-200'
+                : 'rounded-xl px-4 py-3 text-xs font-mono flex items-center justify-between gap-3 bg-emerald-950/50 border border-emerald-500/30 text-emerald-200';
+            banner.innerHTML = `<span>${msg}</span><button type="button" onclick="showMultiSolvedStatus('')" class="text-zinc-400 hover:text-white cursor-pointer">✕</button>`;
+        }
+
+        async function addMultiSolvedAccount(rawHandle) {
+            const handle = rawHandle.trim();
+            if (!handle) return;
+
+            if (multiSolvedAccounts.some(a => a.handle.toLowerCase() === handle.toLowerCase())) {
+                showMultiSolvedStatus(`Handle "${handle}" is already in the solved roster.`, true);
+                return;
+            }
+
+            const btn = document.getElementById('multiSolvedAddBtn');
+            btn.disabled = true;
+            showMultiSolvedStatus(`Fetching submissions & solved timeline for ${handle}...`, false);
+
+            try {
+                const users = await fetchCF(`user.info?handles=${encodeURIComponent(handle)}`);
+                const user = users[0];
+                if (multiSolvedAccounts.some(a => a.handle.toLowerCase() === user.handle.toLowerCase())) {
+                    showMultiSolvedStatus(`Handle "${user.handle}" is already loaded.`, true);
+                    btn.disabled = false;
+                    return;
+                }
+
+                const subsRaw = await fetchCF(`user.status?handle=${encodeURIComponent(user.handle)}`);
+                const sStats = processSubmissions(subsRaw);
+                const color = getAccountColor(multiSolvedAccounts.length);
+
+                multiSolvedAccounts.push({
+                    handle: user.handle,
+                    user,
+                    sStats,
+                    color,
+                    visible: true
+                });
+
+                showMultiSolvedStatus('');
+                renderMultiSolvedUI();
+            } catch (err) {
+                showMultiSolvedStatus(`Could not load "${handle}": ${err.message}`, true);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function loadMultiSolvedPreset(handles) {
+            multiSolvedAccounts = [];
+            renderMultiSolvedUI();
+            for (const h of handles) {
+                await addMultiSolvedAccount(h);
+            }
+        }
+
+        async function syncSolvedFromRatingRoster() {
+            if (multiAccounts.length === 0) {
+                showMultiSolvedStatus('No accounts loaded in the Multi-Account Rating tab to sync.', true);
+                return;
+            }
+            const handles = multiAccounts.map(a => a.handle);
+            await loadMultiSolvedPreset(handles);
+        }
+
+        function clearMultiSolvedAccounts() {
+            multiSolvedAccounts = [];
+            showMultiSolvedStatus('');
+            renderMultiSolvedUI();
+        }
+
+        function toggleMultiSolvedAccountVisibility(idx) {
+            if (!multiSolvedAccounts[idx]) return;
+            multiSolvedAccounts[idx].visible = !multiSolvedAccounts[idx].visible;
+            renderMultiSolvedUI();
+        }
+
+        function removeMultiSolvedAccount(idx, event) {
+            if (event) event.stopPropagation();
+            multiSolvedAccounts.splice(idx, 1);
+            multiSolvedAccounts.forEach((acc, i) => { acc.color = getAccountColor(i); });
+            renderMultiSolvedUI();
+        }
+
+        function setMultiSolvedTimeRange(range) {
+            multiSolvedTimeRange = range;
+            document.querySelectorAll('.msolved-range-btn').forEach(btn => {
+                if (btn.dataset.msolvedRange === range) {
+                    btn.classList.add('bg-zinc-800', 'text-white', 'font-semibold');
+                    btn.classList.remove('text-zinc-400');
+                } else {
+                    btn.classList.remove('bg-zinc-800', 'text-white', 'font-semibold');
+                    btn.classList.add('text-zinc-400');
+                }
+            });
+            renderMultiSolvedChart();
+        }
+
+        function toggleMultiSolvedStepMode() {
+            multiSolvedStepped = !multiSolvedStepped;
+            const btn = document.getElementById('toggleMultiSolvedStepBtn');
+            if (multiSolvedStepped) {
+                btn.className = 'px-3 py-1.5 rounded-lg text-xs font-mono border border-emerald-500/40 bg-emerald-500/15 text-emerald-200 flex items-center gap-1.5 transition cursor-pointer';
+                btn.querySelector('span').textContent = 'Mode: Stepped EOD';
+            } else {
+                btn.className = 'px-3 py-1.5 rounded-lg text-xs font-mono border border-zinc-800 bg-[#08090d] text-zinc-400 flex items-center gap-1.5 transition cursor-pointer';
+                btn.querySelector('span').textContent = 'Mode: Smooth Curve';
+            }
+            renderMultiSolvedChart();
+        }
+
+        function buildMultiSynchronizedSolvedDatasets(visibleAccounts, range) {
+            const allDatesSet = new Set();
+            visibleAccounts.forEach(acc => {
+                acc.sStats.eodTimeline.forEach(pt => allDatesSet.add(pt.dateStr));
+            });
+
+            const todayStr = new Date().toISOString().slice(0, 10);
+            allDatesSet.add(todayStr);
+
+            const sortedDates = Array.from(allDatesSet).sort();
+            let cutoffMs = 0;
+            if (range !== 'ALL') {
+                const dayMs = 24 * 60 * 60 * 1000;
+                const lookback = { '3M': 90, '6M': 180, '1Y': 365, '3Y': 1095 }[range] || 0;
+                cutoffMs = Date.now() - lookback * dayMs;
+            }
+
+            return visibleAccounts.map(acc => {
+                const map = new Map(acc.sStats.eodTimeline.map(pt => [pt.dateStr, pt]));
+                let cur = 0;
+                const series = [];
+
+                for (const dStr of sortedDates) {
+                    const pt = map.get(dStr);
+                    const delta = pt ? pt.delta : 0;
+                    if (pt) cur = pt.y;
+                    const ts = Date.parse(`${dStr}T23:59:59Z`);
+                    if (ts >= cutoffMs) {
+                        series.push({ x: ts, y: cur, delta, dateStr: dStr });
+                    }
+                }
+
+                return {
+                    label: acc.handle,
+                    data: series,
+                    borderColor: acc.color,
+                    backgroundColor: acc.color,
+                    borderWidth: 2.2,
+                    stepped: multiSolvedStepped ? 'after' : false,
+                    tension: multiSolvedStepped ? 0 : 0.2,
+                    pointRadius: 0,
+                    pointHoverRadius: 5,
+                    fill: false
+                };
+            });
+        }
+
+        function renderMultiSolvedUI() {
+            document.getElementById('multiSolvedSlotCounter').textContent = `${multiSolvedAccounts.length} Active`;
+
+            const cardsContainer = document.getElementById('multiSolvedAccountCards');
+            cardsContainer.innerHTML = '';
+
+            multiSolvedAccounts.forEach((acc, idx) => {
+                const card = document.createElement('div');
+                card.onclick = () => toggleMultiSolvedAccountVisibility(idx);
+                card.className = `p-3 rounded-xl border transition cursor-pointer select-none flex items-center justify-between gap-2 ${
+                    acc.visible
+                        ? 'bg-[#0b0c12] border-white/[0.12] hover:border-white/[0.24]'
+                        : 'bg-[#08090d]/50 border-white/[0.04] opacity-45'
+                }`;
+                card.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${acc.color}; box-shadow: 0 0 10px ${acc.color};"></span>
+                        <div class="min-w-0">
+                            <div class="font-mono font-bold text-xs truncate ${getRankClass(acc.user.rank)}">${acc.handle}</div>
+                            <div class="font-mono text-[11px] text-emerald-400">
+                                ${acc.sStats.uniqueSolved.toLocaleString()} solved <span class="text-zinc-500">• avg ${acc.sStats.avgDifficulty || '-'}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="removeMultiSolvedAccount(${idx}, event)" title="Remove ${acc.handle}" class="p-1 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition cursor-pointer">
+                        ✕
+                    </button>
+                `;
+                cardsContainer.appendChild(card);
+            });
+
+            renderMultiSolvedChart();
+            renderMultiSolvedLeaderboard();
+        }
+
+        function renderMultiSolvedChart() {
+            const emptyOverlay = document.getElementById('multiSolvedChartEmpty');
+            const visibleAccounts = multiSolvedAccounts.filter(a => a.visible);
+
+            if (visibleAccounts.length === 0) {
+                emptyOverlay.classList.remove('hidden');
+                if (multiSolvedChartInstance) {
+                    multiSolvedChartInstance.destroy();
+                    multiSolvedChartInstance = null;
+                }
+                return;
+            }
+            emptyOverlay.classList.add('hidden');
+
+            const datasets = buildMultiSynchronizedSolvedDatasets(visibleAccounts, multiSolvedTimeRange);
+            const ctx = document.getElementById('multiSolvedChart').getContext('2d');
+            if (multiSolvedChartInstance) multiSolvedChartInstance.destroy();
+
+            multiSolvedChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: { datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: {
+                            type: 'time',
+                            time: { tooltipFormat: 'MMM d, yyyy' },
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#71717a', font: { family: 'JetBrains Mono', size: 11 } }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(255, 255, 255, 0.06)' },
+                            ticks: { color: '#71717a', font: { family: 'JetBrains Mono', size: 11 } }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: { color: '#e4e4e7', font: { family: 'JetBrains Mono', size: 12 } }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(9, 10, 15, 0.96)',
+                            borderColor: 'rgba(255, 255, 255, 0.12)',
+                            borderWidth: 1,
+                            titleFont: { family: 'JetBrains Mono', size: 12 },
+                            bodyFont: { family: 'JetBrains Mono', size: 11 },
+                            itemSort: (a, b) => b.raw.y - a.raw.y,
+                            callbacks: {
+                                title: items => items.length ? `EOD: ${items[0].raw.dateStr}` : '',
+                                label: ctx => {
+                                    const raw = ctx.raw;
+                                    const deltaTxt = raw.delta > 0 ? ` (+${raw.delta} that day)` : '';
+                                    return `${ctx.dataset.label}: ${raw.y.toLocaleString()} solved${deltaTxt}`;
+                                },
+                                footer: items => {
+                                    if (items.length < 2) return '';
+                                    const sorted = [...items].sort((a, b) => b.raw.y - a.raw.y);
+                                    const margin = sorted[0].raw.y - sorted[1].raw.y;
+                                    if (margin === 0) return 'Leader Margin: Tied for #1';
+                                    return `Leader Margin: ${sorted[0].dataset.label} (+${margin.toLocaleString()} ahead of #2)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderMultiSolvedLeaderboard() {
+            const tbody = document.getElementById('multiSolvedLeaderboardBody');
+            tbody.innerHTML = '';
+
+            if (multiSolvedAccounts.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-zinc-500 text-xs">No accounts loaded yet.</td></tr>`;
+                return;
+            }
+
+            const sorted = [...multiSolvedAccounts].sort((a, b) => b.sStats.uniqueSolved - a.sStats.uniqueSolved);
+            sorted.forEach((acc, i) => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-white/[0.03] transition';
+                tr.innerHTML = `
+                    <td class="py-3 px-3 text-zinc-500 font-bold">#${i + 1}</td>
+                    <td class="py-3 px-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${acc.color};"></span>
+                            <span class="font-bold ${getRankClass(acc.user.rank)}">${acc.handle}</span>
+                        </div>
+                    </td>
+                    <td class="py-3 px-3 text-right font-extrabold text-emerald-400">${acc.sStats.uniqueSolved.toLocaleString()}</td>
+                    <td class="py-3 px-3 text-right text-zinc-300">${acc.sStats.avgDifficulty || '-'}</td>
+                    <td class="py-3 px-3 text-right text-amber-400">${acc.sStats.hardestProblem || '-'}</td>
+                    <td class="py-3 px-3 text-right text-cyan-400">+${acc.sStats.bestSingleDay}</td>
+                    <td class="py-3 px-3 text-right text-zinc-300">${acc.sStats.firstTryRate}%</td>
+                    <td class="py-3 px-3 text-right font-bold ${getRankClass(acc.user.rank)}">${acc.user.rating || 'Unrated'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        document.getElementById('multiSolvedAddForm').addEventListener('submit', e => {
+            e.preventDefault();
+            const input = document.getElementById('multiSolvedHandleInput');
+            const val = input.value.trim();
+            if (val) {
+                input.value = '';
+                addMultiSolvedAccount(val);
+            }
+        });
+
+        // Launch default 1v1 comparison on window load
+        window.addEventListener('load', () => {
+            runComparison();
+        });
+    </script>
+</body>
+</html>
